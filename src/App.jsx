@@ -15,6 +15,7 @@ import Profile from './pages/Profile.jsx';
 import SupportTickets from './pages/SupportTickets.jsx';
 import Analytics from './pages/Analytics.jsx';
 import RecorderMetrics from './pages/RecorderMetrics.jsx';
+import AppMetrics from './pages/AppMetrics.jsx';
 import Feedback from './pages/Feedback.jsx';
 import { auth } from './lib/api';
 
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/whatsapp" element={<Protected><Layout><WhatsAppConsole /></Layout></Protected>} />
         <Route path="/facebook" element={<Protected><Layout><FacebookConsole /></Layout></Protected>} />
         <Route path="/recorder-metrics" element={<Protected><Layout><RecorderMetrics /></Layout></Protected>} />
+        <Route path="/app-metrics" element={<Protected><Layout><AppMetrics /></Layout></Protected>} />
         <Route path="/feedback" element={<Protected><Layout><Feedback /></Layout></Protected>} />
         <Route path="/platform-users" element={<Protected><Layout><PlatformUsers /></Layout></Protected>} />
         <Route path="/plans" element={<Protected><Layout><Plans /></Layout></Protected>} />

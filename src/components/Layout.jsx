@@ -13,6 +13,7 @@ const sidebarItems = [
   { to: '/whatsapp', label: 'WhatsApp', icon: '💬' },
   { to: '/facebook', label: 'Facebook', icon: '📘' },
   { to: '/recorder-metrics', label: 'Recorder App', icon: '📱' },
+  { to: '/app-metrics', label: 'CloseFlow App', icon: '📲' },
   { to: '/plans', label: 'Plans', icon: '💼' },
   { to: '/profile', label: 'My profile', icon: '⚙️' },
 ];

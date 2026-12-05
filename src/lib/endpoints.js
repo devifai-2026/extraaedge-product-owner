@@ -96,6 +96,11 @@ export const plansApi = {
   list: () => api.get('/platform/plans'),
 };
 
+// Android app ("CloseFlow") adoption funnel: downloads, installs, app logins.
+export const appMetricsApi = {
+  get: () => api.get('/platform/app-metrics'),
+};
+
 // Recorder-app rollout: APK account setups + per-number upload counts.
 export const recorderMetricsApi = {
   get: () => api.get('/platform/recorder-metrics'),
