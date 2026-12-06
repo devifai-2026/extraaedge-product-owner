@@ -14,11 +14,17 @@ const WINDOWS = [
   { key: '6h', label: '6h' },
   { key: '24h', label: '24h' },
   { key: '7d', label: '7d' },
+  { key: '1m', label: '1m' },
+  { key: '3m', label: '3m' },
+  { key: '6m', label: '6m' },
 ];
-const REFRESH_MS = 15000;
+// Day-bucketed (long) windows change slowly, so poll them less often.
+const LONG = new Set(['1m', '3m', '6m']);
+const refreshMsFor = (win) => (LONG.has(win) ? 60000 : 15000);
 
 const fmtTs = (ts, win) => {
   const d = new Date(ts);
+  if (LONG.has(win)) return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
   if (win === '7d' || win === '24h') return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit' });
   return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 };
@@ -46,12 +52,21 @@ export default function MetricsDashboard({ compact = false }) {
   useEffect(() => {
     setLoading(true);
     load(win);
-    timer.current = setInterval(() => load(win), REFRESH_MS);
+    timer.current = setInterval(() => load(win), refreshMsFor(win));
     return () => { if (timer.current) clearInterval(timer.current); };
   }, [win, load]);
 
   const s = data?.summary || {};
-  const series = (data?.series || []).map((r) => ({ ...r, label: fmtTs(r.ts, win) }));
+  const series = (data?.series || []).map((r) => {
+    const reqs = Number(r.requests) || 0;
+    const errs = Number(r.errors) || 0;
+    return {
+      ...r,
+      label: fmtTs(r.ts, win),
+      // Per-bucket error rate (%) — derived so we need no new API field.
+      error_rate: reqs > 0 ? Math.round((errs / reqs) * 1000) / 10 : 0,
+    };
+  });
   const statusSeries = (data?.statusSeries || []).map((r) => ({ ...r, label: fmtTs(r.ts, win) }));
   const top = data?.topEndpoints || [];
 
@@ -69,7 +84,7 @@ export default function MetricsDashboard({ compact = false }) {
         </div>
         <div style={{ fontSize: 12, color: '#94a3b8' }}>
           {err ? <span style={{ color: '#dc2626' }}>{err}</span>
-            : lastUpdated ? `Live · updated ${lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · refreshes ${REFRESH_MS / 1000}s`
+            : lastUpdated ? `Live · updated ${lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · refreshes ${refreshMsFor(win) / 1000}s`
               : 'Loading…'}
         </div>
       </div>
@@ -134,6 +149,44 @@ export default function MetricsDashboard({ compact = false }) {
               </AreaChart>
             </ResponsiveContainer>
           </Panel>
+
+          {/* Error-rate trend + request-volume area */}
+          <div style={{ display: 'grid', gridTemplateColumns: compact ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
+            <Panel title="Error rate over time (%)">
+              <ResponsiveContainer width="100%" height={200}>
+                <AreaChart data={series} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="errGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={COLORS.errors} stopOpacity={0.5} />
+                      <stop offset="100%" stopColor={COLORS.errors} stopOpacity={0.03} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={30} />
+                  <YAxis tick={{ fontSize: 11 }} width={40} unit="%" />
+                  <Tooltip formatter={(v) => `${v}%`} />
+                  <Area type="monotone" dataKey="error_rate" name="error rate" stroke={COLORS.errors} fill="url(#errGrad)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </Panel>
+            <Panel title="Request volume">
+              <ResponsiveContainer width="100%" height={200}>
+                <AreaChart data={series} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="reqGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={COLORS.requests} stopOpacity={0.5} />
+                      <stop offset="100%" stopColor={COLORS.requests} stopOpacity={0.03} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={30} />
+                  <YAxis tick={{ fontSize: 11 }} width={44} />
+                  <Tooltip />
+                  <Area type="monotone" dataKey="requests" name="requests" stroke={COLORS.requests} fill="url(#reqGrad)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </Panel>
+          </div>
 
           {/* Top endpoints */}
           <Panel title="Busiest endpoints (by requests)">
