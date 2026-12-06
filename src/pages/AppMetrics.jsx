@@ -37,10 +37,119 @@ function Kpi({ label, value, sub, color }) {
   );
 }
 
+// Slide-in detail drawer for one institute: its funnel, who signed in from the
+// app (the people behind the "App logins" number) and the device roster.
+function TenantDrawer({ ten, onClose }) {
+  if (!ten) return null;
+  const logins = ten.login_roster || [];
+  const devices = ten.roster || [];
+  return (
+    <>
+      <div onClick={onClose}
+        style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.35)', zIndex: 40 }} />
+      <div style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(560px, 94vw)',
+        background: '#f8fafc', boxShadow: '-8px 0 24px rgba(16,24,40,0.12)', zIndex: 41,
+        overflowY: 'auto', padding: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 18 }}>{ten.name}</h2>
+            <div style={{ fontSize: 12, color: '#94a3b8' }}>{ten.slug}</div>
+          </div>
+          <button onClick={onClose} style={{ border: 'none', background: '#e2e8f0', borderRadius: 8,
+            width: 30, height: 30, cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>✕</button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+          <Kpi label="Downloads" value={ten.downloads ?? 0} color="#15803d" />
+          <Kpi label="Installed" value={ten.installed?.devices ?? 0}
+            sub={`${ten.installed?.users ?? 0} staff`} color="#2563eb" />
+          <Kpi label="App logins" value={ten.logins?.total ?? 0}
+            sub={`${ten.logins?.users ?? 0} unique`} color="#7c3aed" />
+        </div>
+
+        {/* Who signed in from the app */}
+        <div style={card}>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
+            Who signed in from the app
+          </div>
+          {logins.length === 0 ? (
+            <div style={{ fontSize: 13, color: '#94a3b8' }}>No app sign-ins yet.</div>
+          ) : (
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead><tr>
+                <th style={th}>Name</th><th style={th}>Role</th><th style={th}>Logins</th>
+                <th style={th}>Last login</th><th style={th}>Device?</th>
+              </tr></thead>
+              <tbody>
+                {logins.map((u) => (
+                  <tr key={u.user_id || u.name}>
+                    <td style={td}>
+                      <div style={{ fontWeight: 600 }}>{u.name || '—'}</div>
+                      {u.last_ip && <div style={{ fontSize: 11, color: '#94a3b8' }}>{u.last_ip}</div>}
+                    </td>
+                    <td style={td}>{(u.role || '').replace(/_/g, ' ') || '—'}</td>
+                    <td style={td}>{u.logins}</td>
+                    <td style={td}>{fmtDate(u.last_login)}</td>
+                    <td style={td}>
+                      {u.has_device
+                        ? <span style={{ color: '#15803d', fontWeight: 600 }}>Registered</span>
+                        : <span title="Logged in via the app but never registered a push token — likely an older build, or notifications were denied / registration failed"
+                                style={{ color: '#b45309', fontWeight: 600 }}>No push token ⚠</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {/* Devices on the app */}
+        <div style={card}>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>Devices on the app</div>
+          {devices.length === 0 ? (
+            <div style={{ fontSize: 13, color: '#94a3b8' }}>No devices registered.</div>
+          ) : (
+            <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+              <thead><tr>
+                <th style={th}>Name</th><th style={th}>Device</th><th style={th}>OS</th>
+                <th style={th}>Ver.</th><th style={th}>Notif.</th><th style={th}>Last seen</th>
+              </tr></thead>
+              <tbody>
+                {devices.map((u, i) => (
+                  <tr key={i}>
+                    <td style={td}>{u.name}</td>
+                    <td style={td}>
+                      {u.device_name || u.model || '—'}
+                      {u.physical === false && (
+                        <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#b45309',
+                          background: '#fef3c7', borderRadius: 4, padding: '1px 5px' }}>EMULATOR</span>
+                      )}
+                    </td>
+                    <td style={td}>{u.os || '—'}</td>
+                    <td style={td}>{u.app_version ? `${u.app_version}${u.app_build ? ` (${u.app_build})` : ''}` : '—'}</td>
+                    <td style={td}>
+                      {u.notifications_granted == null ? '—'
+                        : u.notifications_granted
+                          ? <span style={{ color: '#15803d', fontWeight: 600 }}>On</span>
+                          : <span style={{ color: '#b91c1c', fontWeight: 600 }}>Off</span>}
+                    </td>
+                    <td style={td}>{fmtDate(u.last_seen_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function AppMetrics() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState(null); // tenant_id of the open drawer
 
   const load = () => {
     setLoading(true);
@@ -135,11 +244,15 @@ export default function AppMetrics() {
                 <th style={th}>Staff on app</th>
                 <th style={th}>App logins</th>
                 <th style={th}>Last login</th>
+                <th style={th}></th>
               </tr>
             </thead>
             <tbody>
               {tenants.map((ten) => (
-                <tr key={ten.tenant_id}>
+                <tr key={ten.tenant_id}
+                    onClick={() => setSelected(ten.tenant_id)}
+                    style={{ cursor: 'pointer' }}
+                    title="View who signed in and their devices">
                   <td style={td}>
                     <div style={{ fontWeight: 600 }}>{ten.name}</div>
                     <div style={{ fontSize: 11, color: '#94a3b8' }}>{ten.slug}</div>
@@ -150,10 +263,11 @@ export default function AppMetrics() {
                   <td style={td}>{ten.installed?.users ?? 0}</td>
                   <td style={td}>{ten.logins?.total ?? 0}</td>
                   <td style={td}>{fmtDate(ten.logins?.last_login)}</td>
+                  <td style={{ ...td, color: '#7c3aed', fontWeight: 600 }}>Details ›</td>
                 </tr>
               ))}
               {tenants.length === 0 && (
-                <tr><td style={td} colSpan={6}>No active institutes.</td></tr>
+                <tr><td style={td} colSpan={7}>No active institutes.</td></tr>
               )}
             </tbody>
           </table>
@@ -217,6 +331,11 @@ export default function AppMetrics() {
           </div>
         </div>
       )}
+
+      <TenantDrawer
+        ten={tenants.find((x) => x.tenant_id === selected) || null}
+        onClose={() => setSelected(null)}
+      />
     </div>
   );
 }
