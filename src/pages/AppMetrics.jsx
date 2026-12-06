@@ -172,6 +172,10 @@ export default function AppMetrics() {
                   <th style={th}>Name</th>
                   <th style={th}>Phone</th>
                   <th style={th}>Role</th>
+                  <th style={th}>Device</th>
+                  <th style={th}>OS</th>
+                  <th style={th}>App ver.</th>
+                  <th style={th}>Notif.</th>
                   <th style={th}>Installed</th>
                   <th style={th}>Last seen</th>
                 </tr>
@@ -184,6 +188,25 @@ export default function AppMetrics() {
                       <td style={td}>{u.name}</td>
                       <td style={td}>{u.phone || '—'}</td>
                       <td style={td}>{(u.role || '').replace(/_/g, ' ')}</td>
+                      <td style={td}>
+                        {u.device_name || u.model || '—'}
+                        {u.physical === false && (
+                          <span title="Emulator / not a physical device"
+                                style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#b45309',
+                                         background: '#fef3c7', borderRadius: 4, padding: '1px 5px' }}>
+                            EMULATOR
+                          </span>
+                        )}
+                      </td>
+                      <td style={td}>{u.os || '—'}</td>
+                      <td style={td}>{u.app_version ? `${u.app_version}${u.app_build ? ` (${u.app_build})` : ''}` : '—'}</td>
+                      <td style={td}>
+                        {u.notifications_granted == null
+                          ? '—'
+                          : u.notifications_granted
+                            ? <span style={{ color: '#15803d', fontWeight: 600 }}>On</span>
+                            : <span style={{ color: '#b91c1c', fontWeight: 600 }}>Off</span>}
+                      </td>
                       <td style={td}>{fmtDate(u.installed_at)}</td>
                       <td style={td}>{fmtDate(u.last_seen_at)}</td>
                     </tr>
