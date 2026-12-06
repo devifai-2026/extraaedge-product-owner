@@ -14,17 +14,12 @@ const WINDOWS = [
   { key: '6h', label: '6h' },
   { key: '24h', label: '24h' },
   { key: '7d', label: '7d' },
-  { key: '1m', label: '1m' },
-  { key: '3m', label: '3m' },
-  { key: '6m', label: '6m' },
 ];
-// Day-bucketed (long) windows change slowly, so poll them less often.
-const LONG = new Set(['1m', '3m', '6m']);
-const refreshMsFor = (win) => (LONG.has(win) ? 60000 : 15000);
+// The raw request log is pruned to 7 days, so 7d is the longest window.
+const REFRESH_MS = 15000;
 
 const fmtTs = (ts, win) => {
   const d = new Date(ts);
-  if (LONG.has(win)) return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
   if (win === '7d' || win === '24h') return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit' });
   return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 };
@@ -52,7 +47,7 @@ export default function MetricsDashboard({ compact = false }) {
   useEffect(() => {
     setLoading(true);
     load(win);
-    timer.current = setInterval(() => load(win), refreshMsFor(win));
+    timer.current = setInterval(() => load(win), REFRESH_MS);
     return () => { if (timer.current) clearInterval(timer.current); };
   }, [win, load]);
 
@@ -84,7 +79,7 @@ export default function MetricsDashboard({ compact = false }) {
         </div>
         <div style={{ fontSize: 12, color: '#94a3b8' }}>
           {err ? <span style={{ color: '#dc2626' }}>{err}</span>
-            : lastUpdated ? `Live · updated ${lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · refreshes ${refreshMsFor(win) / 1000}s`
+            : lastUpdated ? `Live · updated ${lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · refreshes ${REFRESH_MS / 1000}s`
               : 'Loading…'}
         </div>
       </div>
