@@ -9,6 +9,7 @@ const sidebarItems = [
   { to: '/audit', label: 'Audit log', icon: '📋' },
   { to: '/request-log', label: 'Danger Request Log', icon: '🚨' },
   { to: '/lead-inspector', label: 'Lead Inspector', icon: '🔎' },
+  { to: '/chat-inspector', label: 'Chat Inspector', icon: '💬' },
   { to: '/feedback', label: 'User Feedback', icon: '⭐' },
   { to: '/whatsapp', label: 'WhatsApp', icon: '💬' },
   { to: '/facebook', label: 'Facebook', icon: '📘' },

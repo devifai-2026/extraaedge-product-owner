@@ -7,6 +7,7 @@ import TenantDetails from './pages/TenantDetails.jsx';
 import AuditLog from './pages/AuditLog.jsx';
 import DangerRequestLog from './pages/DangerRequestLog.jsx';
 import LeadInspector from './pages/LeadInspector.jsx';
+import ChatInspector from './pages/ChatInspector.jsx';
 import WhatsAppConsole from './pages/WhatsAppConsole.jsx';
 import FacebookConsole from './pages/FacebookConsole.jsx';
 import PlatformUsers from './pages/PlatformUsers.jsx';
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/audit" element={<Protected><Layout><AuditLog /></Layout></Protected>} />
         <Route path="/request-log" element={<Protected><Layout><DangerRequestLog /></Layout></Protected>} />
         <Route path="/lead-inspector" element={<Protected><Layout><LeadInspector /></Layout></Protected>} />
+        <Route path="/chat-inspector" element={<Protected><Layout><ChatInspector /></Layout></Protected>} />
         <Route path="/whatsapp" element={<Protected><Layout><WhatsAppConsole /></Layout></Protected>} />
         <Route path="/facebook" element={<Protected><Layout><FacebookConsole /></Layout></Protected>} />
         <Route path="/recorder-metrics" element={<Protected><Layout><RecorderMetrics /></Layout></Protected>} />

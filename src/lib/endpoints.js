@@ -61,6 +61,13 @@ export const requestLogApi = {
   metrics: (window) => api.get('/platform/request-log/metrics', window ? { window } : undefined),
 };
 
+// Cross-tenant CHAT inspector (read-only, invisible, audited to
+// platform_audit_log). Mirrors the lead inspector's shape.
+export const chatInspectApi = {
+  conversations: (tenantId, params) => api.get(`/platform/inspect/${tenantId}/chat/conversations`, params),
+  conversation: (tenantId, conversationId, params) => api.get(`/platform/inspect/${tenantId}/chat/conversations/${conversationId}`, params),
+};
+
 // Cross-tenant lead inspector.
 export const inspectApi = {
   searchLeads: (tenantId, params) => api.get(`/platform/inspect/${tenantId}/leads`, params),
